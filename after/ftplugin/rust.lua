@@ -46,3 +46,5 @@ opts.desc = "Format"
 vim.keymap.set("n", "<leader>lF", function()
 	vim.lsp.buf.format({ async = false, filter = function(c) return c.name:match("rust.analyzer") ~= nil end })
 end, opts)
+
+vim.lsp.inlay_hint.enable(true)
