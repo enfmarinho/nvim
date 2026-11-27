@@ -9,14 +9,14 @@ return {
 			server = {
 				on_attach = function(client, bufnr)
 					-- format on save with rustfmt
-					local group = vim.api.nvim_create_augroup("RustFormatOnSave_" .. bufnr, { clear = true })
-					vim.api.nvim_create_autocmd("BufWritePre", {
-						group = group,
-						buffer = bufnr,
-						callback = function()
-							vim.lsp.buf.format({ bufnr = bufnr, filter = function(c) return c.name:match("rust.analyzer") ~= nil end })
-						end,
-					})
+					-- local group = vim.api.nvim_create_augroup("RustFormatOnSave_" .. bufnr, { clear = true })
+					-- vim.api.nvim_create_autocmd("BufWritePre", {
+					-- 	group = group,
+					-- 	buffer = bufnr,
+					-- 	callback = function()
+					-- 		vim.lsp.buf.format({ bufnr = bufnr, filter = function(c) return c.name:match("rust.analyzer") ~= nil end })
+					-- 	end,
+					-- })
 
 					local o = { buffer = bufnr, silent = true }
 					vim.keymap.set("n", "<leader>ra", function()
