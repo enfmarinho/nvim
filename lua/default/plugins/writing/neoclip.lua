@@ -61,6 +61,6 @@ return {
 			},
 		})
 
-		vim.keymap.set("n", "<leader>nc", "<CMD> Telescope neoclip <CR>", { desc = "Open neoclip" })
+		vim.keymap.set("n", "<leader>Nc", "<CMD> Telescope neoclip <CR>", { desc = "Open neoclip" })
 	end,
 }

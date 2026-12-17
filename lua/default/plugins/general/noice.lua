@@ -175,6 +175,6 @@ return {
 			format = {},
 		})
 
-		vim.keymap.set("n", "<leader>nd", "<CMD> Noice dismiss <CR>", { desc = "Dismiss notifications" })
+		vim.keymap.set("n", "<leader>Nd", "<CMD> Noice dismiss <CR>", { desc = "Dismiss notifications" })
 	end,
 }

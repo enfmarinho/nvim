@@ -2,7 +2,7 @@ return {
 	"nvim-neorg/neorg",
 	ft = "norg",
 	event = "VeryLazy",
-	enabled = true,
+	enabled = false,
 	version = "*",
 	build = ":Neorg sync-parsers",
 	dependencies = {

@@ -136,6 +136,6 @@ return {
 			},
 		})
 
-		vim.keymap.set("n", "<leader>nn", "<cmd> Navbuddy <cr>", { desc = "Open Navbuddy" })
+		vim.keymap.set("n", "<leader>Nn", "<cmd> Navbuddy <cr>", { desc = "Open Navbuddy" })
 	end,
 }
