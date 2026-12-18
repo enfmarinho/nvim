@@ -1,4 +1,4 @@
-local notes_dir = vim.fn.expand("~/notes")
+local notes_dir = vim.fn.expand("~/Notes")
 local note_win = nil
 
 local function open_note_float(path)
@@ -42,7 +42,7 @@ vim.keymap.set("n", "<leader>nt", function()
 	open_note_float(today)
 end, { desc = "Toggle today's note" })
 
--- Create or open a named note in ~/notes inside the float
+-- Create or open a named note in ~/Notes inside the float
 vim.keymap.set("n", "<leader>nn", function()
 	vim.ui.input({ prompt = "Note name: " }, function(name)
 		if not name or name == "" then
@@ -53,7 +53,7 @@ vim.keymap.set("n", "<leader>nn", function()
 		end
 		open_note_float(notes_dir .. "/" .. name)
 	end)
-end, { desc = "Open/create note in ~/notes" })
+end, { desc = "Open/create note in ~/Notes" })
 
 -- Search notes without changing your project's :pwd
 vim.keymap.set("n", "<leader>nf", function()
@@ -61,7 +61,7 @@ vim.keymap.set("n", "<leader>nf", function()
 		cwd = notes_dir,
 		prompt_title = "Notes",
 	})
-end, { desc = "Find note in ~/notes" })
+end, { desc = "Find note in ~/Notes" })
 
 vim.keymap.set("n", "<leader>ng", function()
 	require("telescope.builtin").live_grep({
