@@ -46,6 +46,7 @@ return {
 				"mypy",
 				"pyright",
 				"reorder-python-imports",
+                "markdown-oxide"
 				-- "swiftlint",
 			},
 		})
