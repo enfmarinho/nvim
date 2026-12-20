@@ -26,11 +26,9 @@ return {
 		-- Set menu
 		dashboard.section.buttons.val = {
 			dashboard.button("SPC eo", "  > Toggle file explorer", "<cmd>Oil<cr>"),
-			dashboard.button("SPC CC", "  > Open calendar"),
-			dashboard.button("SPC nt", "  > Open TO-DO list"),
-			dashboard.button("SPC hh", "  > Toggle harpoon"),
+			dashboard.button("SPC cc", "  > Open calendar"),
 			dashboard.button("SPC ff", "󰱼  > Find File", "<cmd>Telescope find_files<cr>"),
-			-- dashboard.button("SPC wr", "󰁯  > Restore Session For Current Directory", "<cmd>SessionRestore<CR>"),
+			dashboard.button("SPC nn", "  > Create/Open Note"),
 			dashboard.button("q", "  > Quit NVIM", "<cmd>qa<CR>"),
 		}
 
