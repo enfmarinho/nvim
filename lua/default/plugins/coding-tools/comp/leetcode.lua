@@ -24,6 +24,7 @@ return {
 		vim.keymap.set("n", "<leader>lbc", "<cmd> Leet console <cr>", { desc = "Open console" })
 		vim.keymap.set("n", "<leader>lbd", "<cmd> Leet desc <cr>", { desc = "Open problem description" })
 		vim.keymap.set("n", "<leader>lbo", "<cmd> Leet open <cr>", { desc = "Open problem on browser" })
+		vim.keymap.set("n", "<leader>lbR", "<cmd> Leet random <cr>", { desc = "Open a random problem" })
 	end,
 	opts = {
 		arg = leetcode_arg,
