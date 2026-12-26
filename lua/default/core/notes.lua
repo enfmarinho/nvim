@@ -90,6 +90,192 @@ local function open_note_float(path)
 	vim.wo[note_win].linebreak = true
 end
 
+local function normalize_note_name(name, opts)
+	opts = opts or {}
+	name = vim.trim(name or "")
+	if name == "" then
+		return nil
+	end
+	name = name:gsub("^/+", "")
+	if name:find("%.%.", 1, true) then
+		if not opts.silent then
+			vim.notify("Note name cannot contain ..", vim.log.levels.WARN)
+		end
+		return nil
+	end
+	if not name:lower():match("%.md$") then
+		name = name .. ".md"
+	end
+	return name
+end
+
+local function note_path_from_name(name, opts)
+	opts = opts or {}
+	local normalized = normalize_note_name(name, opts)
+	if not normalized then
+		return nil
+	end
+	local path = vim.fn.fnamemodify(notes_dir .. "/" .. normalized, ":p")
+	local root = vim.fn.fnamemodify(notes_dir, ":p")
+	if path:sub(1, #root) ~= root then
+		if not opts.silent then
+			vim.notify("Note path must stay inside ~/Notes", vim.log.levels.WARN)
+		end
+		return nil
+	end
+	return path, normalized
+end
+
+local function list_note_files()
+	local files = {}
+	local root_len = #notes_dir + 2
+	for _, path in ipairs(vim.fn.glob(notes_dir .. "/**/*", false, true)) do
+		if vim.fn.isdirectory(path) == 0 then
+			table.insert(files, path:sub(root_len))
+		end
+	end
+	table.sort(files)
+	return files
+end
+
+local function open_note_from_telescope(path)
+	vim.schedule(function()
+		open_note_float(path)
+	end)
+end
+
+local function find_or_create_note()
+	local pickers = require("telescope.pickers")
+	local finders = require("telescope.finders")
+	local conf = require("telescope.config").values
+	local actions = require("telescope.actions")
+	local action_state = require("telescope.actions.state")
+	local sorters = require("telescope.sorters")
+	local previewers = require("telescope.previewers")
+	local make_entry = require("telescope.make_entry")
+
+	local notes = list_note_files()
+	local file_entry_maker = make_entry.gen_from_file({ cwd = notes_dir })
+	local base_sorter = conf.file_sorter({})
+
+	local function create_entry_for(prompt)
+		local path, name = note_path_from_name(prompt, { silent = true })
+		if not path then
+			return nil
+		end
+		if vim.fn.filereadable(path) == 1 then
+			return nil
+		end
+		return {
+			create = true,
+			value = name,
+			ordinal = name,
+			display = "Create note: " .. name,
+			path = path,
+		}
+	end
+
+	pickers
+		.new({}, {
+			prompt_title = "Notes",
+			finder = finders.new_dynamic({
+				fn = function(prompt)
+					local results = {}
+					for _, rel in ipairs(notes) do
+						table.insert(results, rel)
+					end
+					local create_entry = create_entry_for(prompt)
+					if create_entry then
+						table.insert(results, create_entry)
+					end
+					return results
+				end,
+				entry_maker = function(item)
+					if type(item) == "table" and item.create then
+						return item
+					end
+					return file_entry_maker(item)
+				end,
+			}),
+			sorter = sorters.Sorter:new({
+				init = function()
+					base_sorter:_init()
+				end,
+				start = function(_, prompt)
+					base_sorter:_start(prompt)
+				end,
+				finish = function(_, prompt)
+					base_sorter:_finish(prompt)
+				end,
+				destroy = function()
+					base_sorter:_destroy()
+				end,
+				scoring_function = function(_, prompt, ordinal, entry)
+					if entry and entry.create then
+						-- Keep the create row visible, but after real matches.
+						return 10000
+					end
+					return base_sorter.scoring_function(base_sorter, prompt, ordinal)
+				end,
+				highlighter = function(_, prompt, display)
+					if base_sorter.highlighter then
+						return base_sorter.highlighter(base_sorter, prompt, display)
+					end
+				end,
+			}),
+			previewer = previewers.new_buffer_previewer({
+				title = "Note Preview",
+				define_preview = function(self, entry)
+					if not entry then
+						return
+					end
+					if entry.create or vim.fn.filereadable(entry.path) == 0 then
+						vim.api.nvim_buf_set_lines(self.state.bufnr, 0, -1, false, {
+							"New note",
+							"",
+							entry.path or entry.value,
+							"",
+							"Press Enter to create it.",
+						})
+						return
+					end
+					conf.buffer_previewer_maker(entry.path, self.state.bufnr, {
+						bufname = self.state.bufname,
+					})
+				end,
+			}),
+			attach_mappings = function(prompt_bufnr, map)
+				local function create_from_prompt()
+					local prompt = action_state.get_current_line()
+					local path = note_path_from_name(prompt)
+					if not path then
+						if vim.trim(prompt) == "" then
+							vim.notify("Type a note name first", vim.log.levels.WARN)
+						end
+						return
+					end
+					actions.close(prompt_bufnr)
+					open_note_from_telescope(path)
+				end
+
+				actions.select_default:replace(function()
+					local entry = action_state.get_selected_entry()
+					if not entry then
+						create_from_prompt()
+						return
+					end
+					actions.close(prompt_bufnr)
+					open_note_from_telescope(entry.path)
+				end)
+
+				map("i", "<C-n>", create_from_prompt)
+				map("n", "<C-n>", create_from_prompt)
+				return true
+			end,
+		})
+		:find()
+end
+
 -- Toggle today's daily note (or switch to it if another note is open)
 vim.keymap.set("n", "<leader>nt", function()
 	local today = notes_dir .. "/daily/" .. os.date("%Y-%m-%d") .. ".md"
@@ -97,29 +283,18 @@ vim.keymap.set("n", "<leader>nt", function()
 end, { desc = "Toggle today's note" })
 
 -- Create or open a named note in ~/Notes inside the float
-vim.keymap.set("n", "<leader>nn", function()
+vim.keymap.set("n", "<leader>nc", function()
 	vim.ui.input({ prompt = "Note name: " }, function(name)
-		if not name then
+		local path = note_path_from_name(name)
+		if not path then
 			return
 		end
-		name = vim.trim(name)
-		if name == "" then
-			return
-		end
-		if not name:lower():match("%.md$") then
-			name = name .. ".md"
-		end
-		open_note_float(notes_dir .. "/" .. name)
+		open_note_float(path)
 	end)
 end, { desc = "Open/create note in ~/Notes" })
 
--- Search notes without changing your project's :pwd
-vim.keymap.set("n", "<leader>nf", function()
-	require("telescope.builtin").find_files({
-		cwd = notes_dir,
-		prompt_title = "Notes",
-	})
-end, { desc = "Find note in ~/Notes" })
+-- Find an existing note, or create one from the Telescope prompt
+vim.keymap.set("n", "<leader>nn", find_or_create_note, { desc = "Find/create note in ~/Notes" })
 
 vim.keymap.set("n", "<leader>ng", function()
 	require("telescope.builtin").live_grep({
