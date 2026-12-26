@@ -1,5 +1,5 @@
 return {
-  dir = "/home/enfmarinho/Code/Projects/cal",
+  dir = "~/Code/Projects/cal",
   name = "cal.nvim",
   lazy = false,
   opts = {
